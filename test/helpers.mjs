@@ -17,7 +17,10 @@ const FILES = {
 
 const roots = [];
 process.on("exit", () => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  for (const root of roots) {
+    // Windows can briefly keep files locked after a server closes.
+    rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+  }
 });
 
 /** Creates a throwaway Vite project (removed on exit) and returns its root. */
@@ -59,7 +62,10 @@ export async function runBuild(root, pluginOptions, viteConfig = {}) {
       outDir: "dist",
       rollupOptions: {
         input: Object.fromEntries(
-          INPUT.map((p) => [path.basename(p, path.extname(p)), path.join(root, p)])
+          INPUT.map((p) => [
+            path.basename(p, path.extname(p)),
+            path.join(root, p),
+          ])
         ),
       },
       ...buildConfig,
@@ -73,7 +79,13 @@ export async function runBuild(root, pluginOptions, viteConfig = {}) {
  * Starts a dev server, waits for `file` to be written and returns its content.
  * `whileRunning(port)` runs before the server closes, e.g. to fetch modules.
  */
-export async function runDev(root, file, pluginOptions, viteConfig = {}, whileRunning) {
+export async function runDev(
+  root,
+  file,
+  pluginOptions,
+  viteConfig = {},
+  whileRunning
+) {
   const { logger, messages } = recordingLogger();
   const server = await createServer({
     root,
@@ -128,4 +140,7 @@ export const tagsOf = (content) =>
 
 export const read = (file) => fs.readFile(file, "utf8");
 export const exists = (file) =>
-  fs.access(file).then(() => true, () => false);
+  fs.access(file).then(
+    () => true,
+    () => false
+  );

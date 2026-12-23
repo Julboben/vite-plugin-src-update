@@ -9,9 +9,6 @@ export type Platform =
   /** ASP.NET Web Forms (`.aspx`, `.master`): `<%= ResolveUrl("~/dist/main.js") %>` */
   | "webforms";
 
-/** @deprecated Use `Platform`. */
-export type AssetUrlPreset = Platform;
-
 /**
  * Receives the public URL (`base` + file name) and the file name relative to
  * `build.outDir`, and returns what should be written into the attribute.
@@ -24,14 +21,14 @@ export interface VitePluginSrcUpdateOptions {
   /** Path to the template file to update, relative to the current working directory. */
   templateFilePath: string;
   /**
-   * Entry points to include in this template, relative to the Vite root.
+   * Entry point(s) to include in this template, relative to the Vite root.
    * A directory includes every script and style file inside it.
    *
    * When Vite has no build input configured, the inputs of all templates
    * become the build input. Without `input`, the template gets the
    * configured build input.
    */
-  input?: string[];
+  input?: string | string[];
   /**
    * The platform that renders the template. Wraps built asset URLs in its
    * helper (e.g. Shopify's `asset_url`) and fills in Vite options you
@@ -50,9 +47,9 @@ export interface VitePluginSrcUpdateOptions {
   base?: string;
   /**
    * Custom wrapper for built asset URLs; takes precedence over the
-   * `platform` helper. Passing a platform name here is deprecated, use `platform`.
+   * `platform` helper.
    */
-  assetUrl?: AssetUrlFunction | Platform;
+  assetUrl?: AssetUrlFunction;
 
   // Generated tags
 
@@ -61,7 +58,7 @@ export interface VitePluginSrcUpdateOptions {
    * template expressions work, e.g. `{ nonce: "@ViewBag.Nonce", crossorigin: true }`.
    */
   attributes?: Record<string, string | boolean>;
-  /** Add `integrity="sha384-…"` to built scripts and stylesheets. Defaults to `false`. */
+  /** Add `integrity="sha384-…"` to built tags, except `nomodule` scripts for legacy browsers. Defaults to `false`. */
   integrity?: boolean;
   /** Emit `<link rel="modulepreload">` for chunks imported by entries. Defaults to `true` unless `build.modulePreload` is `false`. */
   modulePreload?: boolean;
@@ -92,14 +89,4 @@ export interface VitePluginSrcUpdateOptions {
   dryRun?: boolean;
   /** Log additional diagnostic information. Defaults to `false`. */
   verbose?: boolean;
-
-  // Deprecated
-
-  /**
-   * @deprecated Use `base`. Kept for 1.x compatibility: prefixes asset paths
-   * exactly as given (no leading slash is added).
-   */
-  outDir?: string;
-  /** @deprecated Use `platform: "bigcommerce"`. */
-  cdn?: boolean;
 }

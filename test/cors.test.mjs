@@ -16,13 +16,27 @@ function fakeStores(stores) {
 }
 
 const allows = (cors, origin) =>
-  new Promise((resolve) => cors.origin(origin, (_err, allowed) => resolve(allowed)));
+  new Promise((resolve) =>
+    cors.origin(origin, (_err, allowed) => resolve(allowed))
+  );
 
 const STORES = {
-  "https://develop-sh.brand.com": { name: "Brand DEVELOP", myshopify_domain: "brand-develop.myshopify.com" },
-  "https://brand.dk": { name: "Brand DEVELOP", myshopify_domain: "brand-develop.myshopify.com" },
-  "https://test-sh.brand.com": { name: "Brand TEST", myshopify_domain: "brand-test.myshopify.com" },
-  "https://brand-test.myshopify.com": { name: "Brand TEST", myshopify_domain: "brand-test.myshopify.com" },
+  "https://develop-sh.brand.com": {
+    name: "Brand DEVELOP",
+    myshopify_domain: "brand-develop.myshopify.com",
+  },
+  "https://brand.dk": {
+    name: "Brand DEVELOP",
+    myshopify_domain: "brand-develop.myshopify.com",
+  },
+  "https://test-sh.brand.com": {
+    name: "Brand TEST",
+    myshopify_domain: "brand-test.myshopify.com",
+  },
+  "https://brand-test.myshopify.com": {
+    name: "Brand TEST",
+    myshopify_domain: "brand-test.myshopify.com",
+  },
   "https://www.brand.com": undefined, // not a Shopify storefront
   "https://down.brand.com": new Error("ETIMEDOUT"),
 };
@@ -30,7 +44,11 @@ const STORES = {
 describe("Shopify preview CORS", () => {
   test("always allows localhost and Shopify CLI without a lookup", async () => {
     const { calls, fetchStoreMeta } = fakeStores(STORES);
-    const cors = shopifyCors({ store: "brand-develop", logger: () => undefined, fetchStoreMeta });
+    const cors = shopifyCors({
+      store: "brand-develop",
+      logger: () => undefined,
+      fetchStoreMeta,
+    });
     assert.equal(await allows(cors, "http://127.0.0.1:9292"), true);
     assert.equal(await allows(cors, "http://localhost:3000"), true);
     assert.equal(calls.length, 0);
@@ -88,15 +106,30 @@ describe("Shopify preview CORS", () => {
       warn: (msg) => messages.push(msg),
     };
     const { fetchStoreMeta } = fakeStores(STORES);
-    const cors = shopifyCors({ store: "brand-develop", logger: () => logger, fetchStoreMeta });
+    const cors = shopifyCors({
+      store: "brand-develop",
+      logger: () => logger,
+      fetchStoreMeta,
+    });
     await allows(cors, "https://brand.dk");
     await allows(cors, "https://test-sh.brand.com");
-    assert.match(messages[0], /Allowing dev assets for https:\/\/brand\.dk \(Brand DEVELOP\)/);
-    assert.match(messages[1], /Blocked .* it belongs to brand-test\.myshopify\.com, not brand-develop\.myshopify\.com/);
+    assert.match(
+      messages[0],
+      /Allowing dev assets for https:\/\/brand\.dk \(Brand DEVELOP\)/
+    );
+    assert.match(
+      messages[1],
+      /Blocked .* it belongs to brand-test\.myshopify\.com, not brand-develop\.myshopify\.com/
+    );
   });
 
   test("normalizes the store name", () => {
-    for (const input of ["my-shop", "my-shop.myshopify.com", "https://My-Shop.myshopify.com/", " my-shop.myshopify.com/admin "]) {
+    for (const input of [
+      "my-shop",
+      "my-shop.myshopify.com",
+      "https://My-Shop.myshopify.com/",
+      " my-shop.myshopify.com/admin ",
+    ]) {
       assert.equal(normalizeStore(input), "my-shop.myshopify.com");
     }
     assert.equal(normalizeStore(""), undefined);
@@ -112,8 +145,11 @@ describe("Shopify preview CORS", () => {
       {},
       async (port) => {
         const headerFor = async (origin) =>
-          (await fetch(`http://127.0.0.1:${port}/src/main.js`, { headers: { origin } }))
-            .headers.get("access-control-allow-origin");
+          (
+            await fetch(`http://127.0.0.1:${port}/src/main.js`, {
+              headers: { origin },
+            })
+          ).headers.get("access-control-allow-origin");
         return {
           cli: await headerFor("http://127.0.0.1:9292"),
           myshopify: await headerFor("https://my-shop.myshopify.com"),

@@ -1,9 +1,31 @@
 import fs from "node:fs";
 import path from "node:path";
+import { version, type BuildOptions } from "vite";
 
 /** Script and style files that can be entries; type declarations are skipped. */
-const ENTRY_FILE = /\.(?:[cm]?[jt]sx?|css|less|sass|scss|styl|stylus|pcss|postcss)$/;
+const ENTRY_FILE =
+  /\.(?:[cm]?[jt]sx?|css|less|sass|scss|styl|stylus|pcss|postcss)$/;
 const DECLARATION_FILE = /\.d\.[cm]?ts$/;
+
+/** Vite 8 renamed `build.rollupOptions` to `build.rolldownOptions`. */
+export const BUILD_OPTIONS_KEY =
+  Number.parseInt(version) >= 8 ? "rolldownOptions" : "rollupOptions";
+
+type BuildInput = NonNullable<BuildOptions["rollupOptions"]>["input"];
+
+/** The build input set in the Vite config, under either option name. */
+export function configuredInput(build: BuildOptions): BuildInput {
+  const { rolldownOptions, rollupOptions } = build as {
+    [key in "rolldownOptions" | "rollupOptions"]?: { input?: BuildInput };
+  };
+  return rolldownOptions?.input ?? rollupOptions?.input;
+}
+
+/** Turns every way to write an input (string, array or object) into a list. */
+export function toInputList(input: BuildInput): string[] {
+  if (!input) return [];
+  return typeof input === "string" ? [input] : Object.values(input);
+}
 
 /**
  * Resolves inputs against the Vite root. Directories expand to every script

@@ -1,4 +1,5 @@
 import type { CorsOptions, Logger } from "vite";
+import { PREFIX } from "./constants.js";
 
 /** Vite's default `server.cors` origins (localhost and 127.0.0.1 on any port). */
 const LOCALHOST_ORIGIN =
@@ -44,16 +45,18 @@ export function shopifyCors({
     const meta = await fetchStoreMeta(origin).catch(() => undefined);
     const domain = meta?.myshopify_domain?.toLowerCase();
     const allowed =
-      !!domain && MYSHOPIFY_DOMAIN.test(domain) && (!expected || domain === expected);
+      !!domain &&
+      MYSHOPIFY_DOMAIN.test(domain) &&
+      (!expected || domain === expected);
     const log = logger();
     if (allowed) {
       log?.info(
-        `[vite-plugin-src-update] Allowing dev assets for ${origin} (${meta?.name ?? domain}).`,
+        `${PREFIX} Allowing dev assets for ${origin} (${meta?.name ?? domain}).`,
         { timestamp: true }
       );
     } else {
       log?.warn(
-        `[vite-plugin-src-update] Blocked dev assets for ${origin}: ` +
+        `${PREFIX} Blocked dev assets for ${origin}: ` +
           (domain
             ? `it belongs to ${domain}, not ${expected}.`
             : `it isn't a Shopify storefront.`) +
@@ -67,7 +70,10 @@ export function shopifyCors({
   return {
     origin(origin, callback) {
       const done = (allowed: boolean) =>
-        (callback as (err: Error | null, allow: boolean) => void)(null, allowed);
+        (callback as (err: Error | null, allow: boolean) => void)(
+          null,
+          allowed
+        );
 
       // Requests without an Origin header (same-origin, curl) need no CORS headers.
       if (!origin) return done(false);

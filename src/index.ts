@@ -2,27 +2,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { normalizePath } from "vite";
 import type { Logger, Plugin, ResolvedConfig, ViteDevServer } from "vite";
-import {
-  collectBuildTags,
-  type BuildInput,
-  type BundleFile,
-} from "./build.js";
-import {
-  checkOptions,
-  defaultsPlugin,
-  NAME,
-  PREFIX,
-  resolvePlatform,
-} from "./config.js";
+import { collectBuildTags, type BuildInput, type BundleFile } from "./build.js";
+import { defaultsPlugin, unknownOptions, validateOptions } from "./config.js";
+import { NAME, PREFIX } from "./constants.js";
 import { onDevOrigin } from "./dev.js";
-import { expandInputs } from "./inputs.js";
+import { configuredInput, expandInputs, toInputList } from "./inputs.js";
 import type { VitePluginSrcUpdateOptions } from "./options.js";
-import { encodeFileName, moduleScript, renderTag } from "./tags.js";
+import {
+  encodeFileName,
+  moduleScript,
+  PLATFORM_URLS,
+  renderTag,
+} from "./tags.js";
 import { getTemplateFormat, writeTemplate } from "./template.js";
 
 export type {
   AssetUrlFunction,
-  AssetUrlPreset,
   Platform,
   VitePluginSrcUpdateOptions,
 } from "./options.js";
@@ -38,11 +33,13 @@ export default function vitePluginSrcUpdate(
 export { vitePluginSrcUpdate };
 
 function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
+  validateOptions(options);
   const {
     templateFilePath,
-    input = [],
+    input,
+    platform,
+    assetUrl = platform && PLATFORM_URLS[platform],
     base,
-    outDir,
     attributes = {},
     integrity = false,
     modulePreload,
@@ -54,15 +51,10 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
     dryRun = false,
     commentTemplates,
   } = options;
-  if (!templateFilePath) {
-    throw new Error(`${PREFIX} The "templateFilePath" option is required.`);
-  }
 
   const filePath = path.resolve(templateFilePath);
   const fileLabel = path.relative(process.cwd(), filePath) || filePath;
   const format = getTemplateFormat(filePath, commentTemplates);
-  const { platform, wrapUrl } = resolvePlatform(options);
-  const warnings = checkOptions(options);
 
   let config: ResolvedConfig;
   let logger: Logger;
@@ -79,16 +71,12 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
     logger.warn(`${PREFIX} ${msg}`, { timestamp: true });
 
   function getInputs(): { absolute: string; relative: string }[] {
-    let inputs = input.length
-      ? input
-      : // `rolldownOptions` is Vite 8+, `rollupOptions` covers Vite 5–7.
-        ((config.build as { rolldownOptions?: { input?: unknown } })
-          .rolldownOptions?.input ?? config.build.rollupOptions?.input);
-    if (!inputs) inputs = [];
-    if (typeof inputs === "string") inputs = [inputs];
-    if (!Array.isArray(inputs)) inputs = Object.values(inputs);
+    const own = toInputList(input);
+    const inputs = own.length
+      ? own
+      : toInputList(configuredInput(config.build));
 
-    return expandInputs(inputs as string[], config.root).map((absolute) => ({
+    return expandInputs(inputs, config.root).map((absolute) => ({
       absolute,
       relative: normalizePath(path.relative(config.root, absolute)),
     }));
@@ -96,9 +84,6 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
 
   function resolveBase(): string {
     if (base !== undefined) return withTrailingSlash(base);
-    if (outDir !== undefined) {
-      return withTrailingSlash(normalizePath(outDir));
-    }
     if (userSetBase && !isRelativeBase(config.base)) return config.base;
 
     const relative = normalizePath(
@@ -162,7 +147,9 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
     configResolved(resolved) {
       config = resolved;
       logger = resolved.logger;
-      warnings.forEach(warn);
+      for (const key of unknownOptions(options)) {
+        warn(`Unknown option "${key}" is ignored.`);
+      }
       if (config.command === "build") {
         assetBase = resolveBase();
         if (platform === "shopify" && config.build.assetsDir) {
@@ -193,14 +180,8 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
     },
 
     writeBundle(_options, bundle) {
-      // Skip SSR builds and non-client environments (Vite 6+ Environment API).
-      const { environment } = this as {
-        environment?: { config: { consumer: string } };
-      };
-      const isClient = environment
-        ? environment.config.consumer === "client"
-        : !config.build.ssr;
-      if (!isClient) return;
+      // Skip SSR builds and other non-client environments.
+      if (this.environment.config.consumer !== "client") return;
       for (const file of Object.values(bundle)) {
         files.set(file.fileName, file as BundleFile);
       }
@@ -209,13 +190,11 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
     async closeBundle() {
       if (config.command !== "build" || !files.size) return;
 
-      const inputs = getInputs().map(
-        ({ absolute, relative }): BuildInput => ({
-          // Chunk ids are real paths (e.g. /private/var/… on macOS).
-          id: normalizePath(realpath(absolute)),
-          relative,
-        })
-      );
+      const inputs = getInputs().map(({ absolute, relative }): BuildInput => ({
+        // Chunk ids are real paths (e.g. /private/var/… on macOS).
+        id: normalizePath(realpath(absolute)),
+        relative,
+      }));
 
       const { tags, unmatched } = collectBuildTags({
         files,
@@ -223,7 +202,7 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
         url: (fileName) => {
           const encoded = encodeFileName(fileName);
           const url = assetBase + encoded;
-          return wrapUrl ? wrapUrl(url, encoded) : format.escape(url);
+          return assetUrl ? assetUrl(url, encoded) : format.escape(url);
         },
         hasLegacyPlugin: config.plugins.some((p) =>
           p.name.startsWith("vite:legacy")

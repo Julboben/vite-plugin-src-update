@@ -33,29 +33,32 @@ export function encodeFileName(fileName: string): string {
 export function renderTag({ tag, attrs, children = "" }: HtmlTag): string {
   const attributes = Object.entries(attrs)
     .filter(([, value]) => value !== undefined && value !== false)
-    .map(([name, value]) => (value === true ? ` ${name}` : ` ${name}="${value}"`))
+    .map(([name, value]) =>
+      value === true ? ` ${name}` : ` ${name}="${value}"`
+    )
     .join("");
   return tag === "link"
     ? `<link${attributes}>`
     : `<script${attributes}>${children}</script>`;
 }
 
-export const moduleScript = (src: string, attrs: Attributes = {}): HtmlTag => ({
+export const moduleScript = (src: string, attrs: Attributes): HtmlTag => ({
   tag: "script",
   attrs: { type: "module", src, ...attrs },
 });
 
-export const inlineScript = (
-  children: string,
-  attrs: Attributes = {}
-): HtmlTag => ({ tag: "script", attrs, children });
+export const inlineScript = (children: string, attrs: Attributes): HtmlTag => ({
+  tag: "script",
+  attrs,
+  children,
+});
 
-export const stylesheet = (href: string, attrs: Attributes = {}): HtmlTag => ({
+export const stylesheet = (href: string, attrs: Attributes): HtmlTag => ({
   tag: "link",
   attrs: { rel: "stylesheet", href, ...attrs },
 });
 
-export const modulePreload = (href: string, attrs: Attributes = {}): HtmlTag => ({
+export const modulePreload = (href: string, attrs: Attributes): HtmlTag => ({
   tag: "link",
   attrs: { rel: "modulepreload", href, ...attrs },
 });

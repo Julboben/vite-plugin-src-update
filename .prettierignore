@@ -1,0 +1,6 @@
+# Tables and wrapped prose are formatted by hand.
+*.md
+dist/
+playground/index.html
+playground/templates/
+package-lock.json

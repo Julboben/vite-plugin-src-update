@@ -45,7 +45,8 @@ function listeningOrigin(
   // HTTPS certificate, over the IP address it resolved to.
   let hostname =
     typeof host === "string" && !WILDCARD_HOSTS.has(host) ? host : address;
-  if (WILDCARD_HOSTS.has(hostname) || hostname === "::1") hostname = "localhost";
+  if (WILDCARD_HOSTS.has(hostname) || hostname === "::1")
+    hostname = "localhost";
   if (hostname.includes(":")) hostname = `[${hostname}]`;
   return `${protocol}://${hostname}:${port}`;
 }
