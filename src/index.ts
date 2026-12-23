@@ -15,7 +15,7 @@ import {
   resolvePlatform,
 } from "./config.js";
 import { onDevOrigin } from "./dev.js";
-import { expandInputs } from "./inputs.js";
+import { configuredInput, expandInputs, toInputList } from "./inputs.js";
 import type { VitePluginSrcUpdateOptions } from "./options.js";
 import { encodeFileName, moduleScript, renderTag } from "./tags.js";
 import { getTemplateFormat, writeTemplate } from "./template.js";
@@ -40,7 +40,7 @@ export { vitePluginSrcUpdate };
 function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
   const {
     templateFilePath,
-    input = [],
+    input,
     base,
     outDir,
     attributes = {},
@@ -79,16 +79,10 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
     logger.warn(`${PREFIX} ${msg}`, { timestamp: true });
 
   function getInputs(): { absolute: string; relative: string }[] {
-    let inputs = input.length
-      ? input
-      : // `rolldownOptions` is Vite 8+, `rollupOptions` covers Vite 5–7.
-        ((config.build as { rolldownOptions?: { input?: unknown } })
-          .rolldownOptions?.input ?? config.build.rollupOptions?.input);
-    if (!inputs) inputs = [];
-    if (typeof inputs === "string") inputs = [inputs];
-    if (!Array.isArray(inputs)) inputs = Object.values(inputs);
+    const own = toInputList(input);
+    const inputs = own.length ? own : toInputList(configuredInput(config.build));
 
-    return expandInputs(inputs as string[], config.root).map((absolute) => ({
+    return expandInputs(inputs, config.root).map((absolute) => ({
       absolute,
       relative: normalizePath(path.relative(config.root, absolute)),
     }));
@@ -225,6 +219,9 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
           const url = assetBase + encoded;
           return wrapUrl ? wrapUrl(url, encoded) : format.escape(url);
         },
+        hasLegacyPlugin: config.plugins.some((p) =>
+          p.name.startsWith("vite:legacy")
+        ),
         modulePreload: modulePreload ?? config.build.modulePreload !== false,
         integrity,
         attributes,

@@ -30,6 +30,13 @@ describe("input directories", () => {
     );
   });
 
+  test("accepts a single input as a string", async () => {
+    const root = await fixture();
+    const file = path.join(root, "t.html");
+    await runBuild(root, { templateFilePath: file, input: "src/second.js" }, NO_BUILD_INPUT);
+    assert.match(tagsOf(await read(file)).join(), /^<script type="module" src="\/dist\/assets\/second-[\w-]+\.js"><\/script>$/);
+  });
+
   test("combines the inputs of all templates into the build input", async () => {
     const root = await fixture(ENTRYPOINTS);
     const scripts = path.join(root, "scripts.html");

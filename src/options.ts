@@ -24,14 +24,14 @@ export interface VitePluginSrcUpdateOptions {
   /** Path to the template file to update, relative to the current working directory. */
   templateFilePath: string;
   /**
-   * Entry points to include in this template, relative to the Vite root.
+   * Entry point(s) to include in this template, relative to the Vite root.
    * A directory includes every script and style file inside it.
    *
    * When Vite has no build input configured, the inputs of all templates
    * become the build input. Without `input`, the template gets the
    * configured build input.
    */
-  input?: string[];
+  input?: string | string[];
   /**
    * The platform that renders the template. Wraps built asset URLs in its
    * helper (e.g. Shopify's `asset_url`) and fills in Vite options you

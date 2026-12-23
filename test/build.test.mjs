@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { describe, test } from "node:test";
+import legacy from "@vitejs/plugin-legacy";
 import srcUpdate from "../dist/index.js";
 import { exists, fixture, read, runBuild, tagsOf } from "./helpers.mjs";
 
@@ -170,28 +171,38 @@ describe("build", () => {
     }
   });
 
-  test("collects every output, like @vitejs/plugin-legacy's modern + legacy builds", async () => {
-    const root = await fixture();
-    const file = path.join(root, "t.html");
-    await runBuild(
-      root,
-      { templateFilePath: file, input: ["src/second.js"] },
-      {
-        build: {
-          rollupOptions: {
-            input: { second: path.join(root, "src/second.js") },
-            output: [
-              { entryFileNames: "[name]-legacy.js", chunkFileNames: "[name]-legacy.js" },
-              { entryFileNames: "[name].js", chunkFileNames: "[name].js" },
-            ],
-          },
-        },
-      }
-    );
-    assert.deepEqual(tagsOf(await read(file)), [
-      `<script type="module" src="/dist/second.js"></script>`,
-      `<script nomodule crossorigin id="vite-legacy-entry" data-src="/dist/second-legacy.js">System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'))</script>`,
-    ]);
+  describe("legacy", () => {
+    test("adds nomodule scripts for @vitejs/plugin-legacy's output", async () => {
+      const root = await fixture();
+      const file = path.join(root, "t.html");
+      await runBuild(
+        root,
+        { templateFilePath: file, input: ["src/second.js"] },
+        { plugins: [legacy({ targets: ["ie 11"] })] }
+      );
+      assert.deepEqual(
+        tagsOf(await read(file)).map((tag) => tag.replace(/-[\w-]{8}\./, ".")),
+        [
+          `<link rel="modulepreload" href="/dist/assets/shared.js">`,
+          `<script type="module" src="/dist/assets/second.js"></script>`,
+          `<script nomodule crossorigin id="vite-legacy-polyfill" src="/dist/assets/polyfills-legacy.js"></script>`,
+          `<script nomodule crossorigin id="vite-legacy-entry" data-src="/dist/assets/second-legacy.js">System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'))</script>`,
+        ]
+      );
+    });
+
+    test("an entry named -legacy is a normal entry without the plugin", async () => {
+      const root = await fixture({ "src/checkout-legacy.js": `console.log("checkout");\n` });
+      const file = path.join(root, "t.html");
+      await runBuild(
+        root,
+        { templateFilePath: file, input: ["src/checkout-legacy.js"] },
+        { build: { rollupOptions: {} } }
+      );
+      const tags = tagsOf(await read(file));
+      assert.equal(tags.length, 1);
+      assert.match(tags[0], /^<script type="module" src="\/dist\/assets\/checkout-legacy-/);
+    });
   });
 
   test("respects modulePreload: false", async () => {

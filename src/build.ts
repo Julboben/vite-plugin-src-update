@@ -44,6 +44,8 @@ export interface BuildTagOptions {
   inputs: BuildInput[];
   /** Turns a file name relative to `outDir` into the attribute value. */
   url: (fileName: string) => string;
+  /** Whether @vitejs/plugin-legacy is active. Only then does `-legacy` in a file name mean legacy output. */
+  hasLegacyPlugin: boolean;
   modulePreload: boolean;
   integrity: boolean;
   attributes: Attributes;
@@ -59,7 +61,6 @@ const LEGACY_POLYFILLS_ID = "\0vite/legacy-polyfills";
 
 const isCss = (file: BundleFile): file is BundleAsset =>
   file.type === "asset" && file.fileName.endsWith(".css");
-const isLegacy = (chunk: BundleChunk) => chunk.fileName.includes("-legacy");
 const isPolyfills = (chunk: BundleChunk) =>
   chunk.facadeModuleId?.startsWith(LEGACY_POLYFILLS_ID) ?? false;
 
@@ -67,10 +68,14 @@ export function collectBuildTags({
   files,
   inputs,
   url,
+  hasLegacyPlugin,
   modulePreload: preload,
   integrity,
   attributes,
 }: BuildTagOptions): BuildTagResult {
+  const isLegacy = (chunk: BundleChunk) =>
+    hasLegacyPlugin && chunk.fileName.includes("-legacy");
+
   const all = [...files.values()];
   const chunks = all.filter((f): f is BundleChunk => f.type === "chunk");
   const entries = chunks.filter((c) => c.isEntry && !isPolyfills(c));

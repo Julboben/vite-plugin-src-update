@@ -1,8 +1,8 @@
 import path from "node:path";
-import { version, type Logger, type Plugin, type UserConfig } from "vite";
+import type { Logger, Plugin, UserConfig } from "vite";
 import { shopifyCors } from "./cors.js";
 import { onDevOrigin, ORIGIN_PLACEHOLDER } from "./dev.js";
-import { expandInputs } from "./inputs.js";
+import { BUILD_OPTIONS_KEY, configuredInput, expandInputs, toInputList } from "./inputs.js";
 import type {
   AssetUrlFunction,
   Platform,
@@ -114,15 +114,13 @@ export function defaultsPlugin(list: VitePluginSrcUpdateOptions[]): Plugin {
         defaults.server!.origin = ORIGIN_PLACEHOLDER;
       }
 
-      if (!hasInput(build)) {
+      if (configuredInput(build) === undefined) {
         const root = path.resolve(userConfig.root ?? "");
         const input = [
-          ...new Set(list.flatMap((o) => expandInputs(o.input ?? [], root))),
+          ...new Set(list.flatMap((o) => expandInputs(toInputList(o.input), root))),
         ];
         if (input.length) {
-          // `rolldownOptions` is Vite 8+, `rollupOptions` covers Vite 5–7.
-          const key = Number(version.split(".")[0]) >= 8 ? "rolldownOptions" : "rollupOptions";
-          Object.assign(defaults.build!, { [key]: { input } });
+          Object.assign(defaults.build!, { [BUILD_OPTIONS_KEY]: { input } });
         }
       }
 
@@ -167,12 +165,4 @@ export function defaultsPlugin(list: VitePluginSrcUpdateOptions[]): Plugin {
       handler: (html) => withDevOrigin(html),
     },
   };
-}
-
-function hasInput(build: NonNullable<UserConfig["build"]>): boolean {
-  const { rolldownOptions } = build as { rolldownOptions?: { input?: unknown } };
-  return (
-    rolldownOptions?.input !== undefined ||
-    build.rollupOptions?.input !== undefined
-  );
 }
