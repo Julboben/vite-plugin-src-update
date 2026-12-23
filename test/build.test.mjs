@@ -177,6 +177,7 @@ describe("build", () => {
       root,
       { templateFilePath: file, input: ["src/second.js"] },
       {
+        plugins: [{ name: "vite:legacy-generate-polyfill-chunk" }],
         build: {
           rollupOptions: {
             input: { second: path.join(root, "src/second.js") },
@@ -192,6 +193,19 @@ describe("build", () => {
       `<script type="module" src="/dist/second.js"></script>`,
       `<script nomodule crossorigin id="vite-legacy-entry" data-src="/dist/second-legacy.js">System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'))</script>`,
     ]);
+  });
+
+  test("an entry named -legacy is a normal entry without @vitejs/plugin-legacy", async () => {
+    const root = await fixture({ "src/checkout-legacy.js": `console.log("checkout");\n` });
+    const file = path.join(root, "t.html");
+    await runBuild(
+      root,
+      { templateFilePath: file, input: ["src/checkout-legacy.js"] },
+      { build: { rollupOptions: {} } }
+    );
+    const tags = tagsOf(await read(file));
+    assert.equal(tags.length, 1);
+    assert.match(tags[0], /^<script type="module" src="\/dist\/assets\/checkout-legacy-/);
   });
 
   test("respects modulePreload: false", async () => {

@@ -225,6 +225,9 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
           const url = assetBase + encoded;
           return wrapUrl ? wrapUrl(url, encoded) : format.escape(url);
         },
+        hasLegacyPlugin: config.plugins.some((p) =>
+          p.name.startsWith("vite:legacy")
+        ),
         modulePreload: modulePreload ?? config.build.modulePreload !== false,
         integrity,
         attributes,
