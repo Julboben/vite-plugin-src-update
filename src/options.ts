@@ -9,9 +9,6 @@ export type Platform =
   /** ASP.NET Web Forms (`.aspx`, `.master`): `<%= ResolveUrl("~/dist/main.js") %>` */
   | "webforms";
 
-/** @deprecated Use `Platform`. */
-export type AssetUrlPreset = Platform;
-
 /**
  * Receives the public URL (`base` + file name) and the file name relative to
  * `build.outDir`, and returns what should be written into the attribute.
@@ -50,9 +47,9 @@ export interface VitePluginSrcUpdateOptions {
   base?: string;
   /**
    * Custom wrapper for built asset URLs; takes precedence over the
-   * `platform` helper. Passing a platform name here is deprecated, use `platform`.
+   * `platform` helper.
    */
-  assetUrl?: AssetUrlFunction | Platform;
+  assetUrl?: AssetUrlFunction;
 
   // Generated tags
 
@@ -92,14 +89,4 @@ export interface VitePluginSrcUpdateOptions {
   dryRun?: boolean;
   /** Log additional diagnostic information. Defaults to `false`. */
   verbose?: boolean;
-
-  // Deprecated
-
-  /**
-   * @deprecated Use `base`. Kept for 1.x compatibility: prefixes asset paths
-   * exactly as given (no leading slash is added).
-   */
-  outDir?: string;
-  /** @deprecated Use `platform: "bigcommerce"`. */
-  cdn?: boolean;
 }

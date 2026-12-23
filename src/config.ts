@@ -4,11 +4,7 @@ import { NAME, PREFIX } from "./constants.js";
 import { shopifyCors } from "./cors.js";
 import { onDevOrigin, ORIGIN_PLACEHOLDER } from "./dev.js";
 import { BUILD_OPTIONS_KEY, configuredInput, expandInputs, toInputList } from "./inputs.js";
-import type {
-  AssetUrlFunction,
-  Platform,
-  VitePluginSrcUpdateOptions,
-} from "./options.js";
+import type { Platform, VitePluginSrcUpdateOptions } from "./options.js";
 import { PLATFORM_URLS } from "./tags.js";
 
 /** Platforms whose assets are served from a CDN rather than the site itself. */
@@ -31,58 +27,40 @@ const OPTION_KEYS: Record<keyof VitePluginSrcUpdateOptions, true> = {
   commentTemplates: true,
   dryRun: true,
   verbose: true,
-  outDir: true,
-  cdn: true,
 };
 
-export interface ResolvedPlatform {
-  platform?: Platform;
-  /** The custom `assetUrl` function, or the platform's URL helper. */
-  wrapUrl?: AssetUrlFunction;
-}
-
-/** Combines `platform` with the deprecated ways of choosing one. */
-export function resolvePlatform({
-  platform,
-  assetUrl,
-  cdn,
-}: VitePluginSrcUpdateOptions): ResolvedPlatform {
-  const name =
-    platform ??
-    (typeof assetUrl === "string" ? assetUrl : cdn ? "bigcommerce" : undefined);
-  if (name !== undefined && !(name in PLATFORM_URLS)) {
+/** Throws on options that would otherwise silently write wrong URLs. */
+export function validateOptions(options: VitePluginSrcUpdateOptions): void {
+  const { templateFilePath, platform, assetUrl } = options;
+  if (!templateFilePath) {
+    throw new Error(`${PREFIX} The "templateFilePath" option is required.`);
+  }
+  if (platform !== undefined && !Object.hasOwn(PLATFORM_URLS, platform)) {
     throw new Error(
-      `${PREFIX} Unknown platform "${name}". Use one of: ` +
+      `${PREFIX} Unknown platform "${platform}". Use one of: ` +
         `${Object.keys(PLATFORM_URLS).join(", ")}.`
     );
   }
-  return {
-    platform: name,
-    wrapUrl:
-      typeof assetUrl === "function"
-        ? assetUrl
-        : name && PLATFORM_URLS[name],
-  };
-}
 
-/** Warnings about unknown and deprecated options, to log once Vite's logger exists. */
-export function checkOptions(options: VitePluginSrcUpdateOptions): string[] {
-  const warnings = Object.keys(options)
-    .filter((key) => !(key in OPTION_KEYS))
-    .map((key) => `Unknown option "${key}" is ignored.`);
-  if (typeof options.assetUrl === "string") {
-    warnings.push(
-      `assetUrl: "${options.assetUrl}" is deprecated, use platform: "${options.assetUrl}".`
+  // Removed in 3.0.
+  if ("outDir" in options) {
+    throw new Error(`${PREFIX} The "outDir" option was removed, use "base".`);
+  }
+  if ("cdn" in options) {
+    throw new Error(
+      `${PREFIX} The "cdn" option was removed, use platform: "bigcommerce".`
     );
   }
-  if (options.cdn) {
-    warnings.push(`cdn is deprecated, use platform: "bigcommerce".`);
+  if (assetUrl !== undefined && typeof assetUrl !== "function") {
+    throw new Error(
+      `${PREFIX} "assetUrl" must be a function. For built-in URL helpers, use "platform".`
+    );
   }
-  if (options.outDir !== undefined) {
-    warnings.push(`outDir is deprecated, use base.`);
-  }
-  return warnings;
 }
+
+/** Options that don't exist, e.g. because of a typo. */
+export const unknownOptions = (options: VitePluginSrcUpdateOptions): string[] =>
+  Object.keys(options).filter((key) => !Object.hasOwn(OPTION_KEYS, key));
 
 /**
  * Fills in Vite options the user left unset, once for all templates:
@@ -100,7 +78,7 @@ export function defaultsPlugin(list: VitePluginSrcUpdateOptions[]): Plugin {
     name: `${NAME}:defaults`,
 
     config(userConfig, { command }): UserConfig {
-      const platforms = new Set(list.map((o) => resolvePlatform(o).platform));
+      const platforms = new Set(list.map((o) => o.platform));
       const build = userConfig.build ?? {};
       const server = userConfig.server ?? {};
       const defaults: UserConfig = { build: {}, server: {} };
@@ -154,8 +132,10 @@ export function defaultsPlugin(list: VitePluginSrcUpdateOptions[]): Plugin {
       });
     },
 
-    transform(code) {
-      return withDevOrigin(code);
+    transform: {
+      // Vite 8 skips the JavaScript call for modules without the placeholder.
+      filter: { code: ORIGIN_PLACEHOLDER },
+      handler: (code) => withDevOrigin(code),
     },
 
     transformIndexHtml: {

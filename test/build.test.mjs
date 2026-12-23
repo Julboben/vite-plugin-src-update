@@ -72,14 +72,6 @@ describe("build", () => {
       assert.match(await firstUrl(root, file), /^\/static\/assets\/main-/);
     });
 
-    test("keeps the deprecated outDir option working as in 1.x", async () => {
-      const root = await fixture();
-      const file = path.join(root, "t.html");
-      const messages = await runBuild(root, { templateFilePath: file, outDir: "vite-build" });
-      assert.match(await firstUrl(root, file), /^vite-build\/assets\/main-/);
-      assert.ok(messages.some((m) => m.includes("outDir is deprecated, use base.")));
-    });
-
     test("warns when build.outDir is outside the root", async () => {
       const root = await fixture();
       const file = path.join(root, "t.html");
@@ -109,9 +101,8 @@ describe("build", () => {
 
     for (const [platform, expected] of Object.entries(cases)) {
       test(`platform: "${platform}"`, async () => {
-        const { tag, messages } = await firstTag({ platform });
+        const { tag } = await firstTag({ platform });
         assert.match(tag, expected);
-        assert.ok(!messages.some((m) => m.includes("deprecated")));
       });
     }
 
@@ -124,18 +115,6 @@ describe("build", () => {
       assert.match(tag, /href="\/dist\/main-[\w-]+\.css\|main-[\w-]+\.css"/);
     });
 
-    test("deprecated assetUrl: \"<platform>\" still works and warns", async () => {
-      const { tag, messages } = await firstTag({ assetUrl: "razor" });
-      assert.match(tag, cases.razor);
-      assert.ok(messages.some((m) => m.includes(`assetUrl: "razor" is deprecated, use platform: "razor"`)));
-    });
-
-    test("deprecated cdn: true still works and warns", async () => {
-      const { tag, messages } = await firstTag({ cdn: true });
-      assert.match(tag, cases.bigcommerce);
-      assert.ok(messages.some((m) => m.includes(`cdn is deprecated, use platform: "bigcommerce"`)));
-    });
-
     test("warns when the shopify platform is used with an assets subfolder", async () => {
       const { messages } = await firstTag({ platform: "shopify" }, { build: { assetsDir: "assets" } });
       assert.ok(messages.some((m) => m.includes("flat folder")));
@@ -146,6 +125,13 @@ describe("build", () => {
         () => srcUpdate({ templateFilePath: "t.html", platform: "magento" }),
         /Unknown platform "magento"/
       );
+    });
+
+    test("rejects options removed in 3.0 and says what to use", () => {
+      const create = (options) => () => srcUpdate({ templateFilePath: "t.html", ...options });
+      assert.throws(create({ outDir: "vite-build" }), /"outDir" option was removed, use "base"/);
+      assert.throws(create({ cdn: true }), /"cdn" option was removed, use platform: "bigcommerce"/);
+      assert.throws(create({ assetUrl: "razor" }), /"assetUrl" must be a function/);
     });
   });
 
