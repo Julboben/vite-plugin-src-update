@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, test } from "node:test";
+import { normalizePath } from "vite";
 import { fixture, runDev, tagsOf } from "./helpers.mjs";
 
 const input = ["src/main.js", "src/entry.css"];
@@ -54,7 +55,7 @@ describe("dev server", () => {
       { server: { fs: { strict: false } } }
     );
     assert.deepEqual(tagsOf(content), [
-      `<script type="module" src="http://127.0.0.1:${port}/@fs${outside}"></script>`,
+      `<script type="module" src="http://127.0.0.1:${port}/@fs/${normalizePath(outside).replace(/^\//, "")}"></script>`,
     ]);
   });
 

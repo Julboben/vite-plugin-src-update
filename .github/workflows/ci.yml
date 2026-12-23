@@ -29,18 +29,25 @@ jobs:
 
       # --ignore-scripts: no dependency install scripts run in CI.
       - run: npm ci --ignore-scripts
+      - run: npm run format:check
       - run: npm run check
       - run: npm run build
       - run: npm run lint:package
 
   test:
-    name: Test (Node ${{ matrix.node }}, Vite ${{ matrix.vite }})
-    runs-on: ubuntu-latest
+    name: Test (Node ${{ matrix.node }}, Vite ${{ matrix.vite }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        node: ["20", "22", "24", "26"]
-        vite: ["5", "6", "7", "8"]
+        os: [ubuntu-latest]
+        node: ["22", "24", "26"]
+        vite: ["6", "7", "8"]
+        include:
+          # Paths and line endings differ on Windows, where ASP.NET sites are often built.
+          - os: windows-latest
+            node: "24"
+            vite: "8"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,6 +61,6 @@ jobs:
 
       - name: Install Vite ${{ matrix.vite }}
         if: matrix.vite != '8'
-        run: npm install --no-save --ignore-scripts "vite@${{ matrix.vite }}"
+        run: npm install --no-save --ignore-scripts "vite@${{ matrix.vite }}" "@vitejs/plugin-legacy@${{ matrix.vite }}"
 
       - run: npm test

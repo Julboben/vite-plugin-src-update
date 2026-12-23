@@ -17,7 +17,10 @@ const FILES = {
 
 const roots = [];
 process.on("exit", () => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
+  for (const root of roots) {
+    // Windows can briefly keep files locked after a server closes.
+    rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+  }
 });
 
 /** Creates a throwaway Vite project (removed on exit) and returns its root. */
