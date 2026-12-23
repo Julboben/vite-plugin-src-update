@@ -5,6 +5,8 @@ work; the release workflow turns that section into the new version and uses it a
 
 ## Unreleased
 
+## 3.0.0
+
 See [Migrating from 2.x to 3.0](https://github.com/Julboben/vite-plugin-src-update/blob/main/docs/migrating.md#from-2x-to-30). Most projects only need to update Node.js and Vite.
 
 ### Breaking changes
