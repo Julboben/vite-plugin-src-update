@@ -5,6 +5,31 @@ work; the release workflow turns that section into the new version and uses it a
 
 ## Unreleased
 
+See [Migrating from 2.x to 3.0](https://github.com/Julboben/vite-plugin-src-update/blob/main/docs/migrating.md#from-2x-to-30). Most projects only need to update Node.js and Vite.
+
+### Breaking changes
+
+- **Node.js 22.12 or newer is required.** Node 20 is end-of-life.
+- **Vite 6.4, 7 or 8 is required.** Vite 5 is no longer supported by the Vite team.
+- **The deprecated options are removed:** `outDir` (use `base`), `cdn` (use `platform: "bigcommerce"`) and `assetUrl: "<platform>"` (use `platform`). Using them stops Vite with an error that says what to use instead. The `AssetUrlPreset` type is removed too, use `Platform`.
+
+### Added
+
+- `input` accepts a single string, e.g. `input: "src/main.js"`. Before, this crashed.
+
+### Fixed
+
+- Entries with `-legacy` in their name (e.g. `checkout-legacy.js`) were written as `nomodule` scripts, so modern browsers never ran them. That now only happens when `@vitejs/plugin-legacy` is used.
+
+### Changed
+
+- With Vite 8, the plugin is no longer called for every module, only for those that contain dev asset URLs.
+
+### Documentation
+
+- Shopify previews, switching from `vite-plugin-shopify`, and migration steps moved from the README to [`docs/`](https://github.com/Julboben/vite-plugin-src-update/tree/main/docs).
+- `integrity` doesn't cover the `nomodule` scripts for legacy browsers.
+
 ## 2.2.0
 
 ### Documentation

@@ -13,13 +13,15 @@ npm ci
 | Path | Purpose |
 | --- | --- |
 | `src/index.ts` | The plugin per template: options and Vite hooks for dev and build |
-| `src/config.ts` | Option checks, platform resolution and the Vite defaults applied once for all templates (build input, platform defaults) |
-| `src/inputs.ts` | Expands input folders into entry files |
+| `src/constants.ts` | The plugin name and log prefix |
+| `src/config.ts` | Option checks and the Vite defaults applied once for all templates (build input, platform defaults) |
+| `src/inputs.ts` | Reads the build input from the Vite config and expands input folders into entry files |
 | `src/dev.ts` | The dev server's public origin, and the placeholder that points dev asset URLs at it |
 | `src/cors.ts` | CORS for Shopify previews: allows the store's domains via their `/meta.json` |
 | `src/build.ts` | Turns the build output into tags (input filtering, CSS, preloads, legacy) |
 | `src/tags.ts` | Tag rendering and the URL helper per platform |
 | `src/template.ts` | Header comments per extension, markers and safe writes |
+| `docs/` | Guides linked from the README |
 | `test/` | `node:test` suites that run real Vite builds and dev servers against `dist/` |
 | `playground/` | A demo project using the plugin from `src/` |
 
@@ -28,6 +30,7 @@ npm ci
 | Script | What it does |
 | --- | --- |
 | `npm run check` | Typecheck `src/` and the playground config |
+| `npm run format` | Format the code with Prettier (Markdown is left alone); CI fails on unformatted code |
 | `npm run build` | Compile `src/` to `dist/` |
 | `npm test` | Build, then run the tests |
 | `npm run lint:package` | Check the packed package with publint and Are The Types Wrong |
@@ -40,11 +43,11 @@ The playground writes its generated templates to `playground/templates/` (one pe
 To test against another Vite major version locally:
 
 ```sh
-npm install --no-save vite@5 && npm test
+npm install --no-save vite@6 @vitejs/plugin-legacy@6 && npm test
 npm ci # restore
 ```
 
-CI runs the tests for Node 20, 22, 24 and 26 against Vite 5, 6, 7 and 8.
+CI runs the tests for Node 22, 24 and 26 against Vite 6, 7 and 8 on Linux, plus Node 24 with Vite 8 on Windows.
 
 ## Workflow
 

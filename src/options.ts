@@ -58,7 +58,7 @@ export interface VitePluginSrcUpdateOptions {
    * template expressions work, e.g. `{ nonce: "@ViewBag.Nonce", crossorigin: true }`.
    */
   attributes?: Record<string, string | boolean>;
-  /** Add `integrity="sha384-…"` to built scripts and stylesheets. Defaults to `false`. */
+  /** Add `integrity="sha384-…"` to built tags, except `nomodule` scripts for legacy browsers. Defaults to `false`. */
   integrity?: boolean;
   /** Emit `<link rel="modulepreload">` for chunks imported by entries. Defaults to `true` unless `build.modulePreload` is `false`. */
   modulePreload?: boolean;

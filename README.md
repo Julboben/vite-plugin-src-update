@@ -10,7 +10,7 @@ Use Vite when something else renders your HTML. This plugin writes the right `<s
 
 The backend doesn't need to read a manifest or know anything about Vite.
 
-Supports Vite 5, 6, 7 and 8, on Node.js `^20.19.0 || >=22.12.0`.
+Supports Vite 6.4, 7 and 8, on Node.js 22.12 and newer.
 
 ## Install
 
@@ -199,7 +199,7 @@ Pass one options object, or an array of them to update several templates from on
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `templateFilePath` | `string` | **required** | Template file to update, relative to the current working directory. |
-| `input` | `string[]` | build input | Entries for this template, relative to the Vite root. A folder includes every script and style file inside it. Builds include these entries plus their CSS and shared chunks. If Vite has no build input configured, all templates' inputs become the build input. |
+| `input` | `string \| string[]` | build input | Entries for this template, relative to the Vite root. A folder includes every script and style file inside it. Builds include these entries plus their CSS and shared chunks. If Vite has no build input configured, all templates' inputs become the build input. |
 | `platform` | `"bigcommerce" \| "shopify" \| "razor" \| "webforms"` | – | Wraps built asset URLs in the platform's helper and sets [platform defaults](#platform-defaults). |
 
 **Built asset URLs**
@@ -214,7 +214,7 @@ Pass one options object, or an array of them to update several templates from on
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `attributes` | `Record<string, string \| boolean>` | `{}` | Extra attributes on every tag, inserted verbatim, e.g. `{ nonce: "{{ nonce }}" }`. |
-| `integrity` | `boolean` | `false` | Adds `integrity="sha384-…"` and `crossorigin` to built tags. |
+| `integrity` | `boolean` | `false` | Adds `integrity="sha384-…"` and `crossorigin` to built tags, except the `nomodule` scripts for [legacy browsers](#legacy-browsers). |
 | `modulePreload` | `boolean` | `true` | Adds `<link rel="modulepreload">` for chunks the entries import. Off when `build.modulePreload` is `false`. |
 | `injectClient` | `boolean` | `true` | Injects Vite's HMR client (`@vite/client`) in dev. |
 | `devTags` | `string[] \| (origin) => string[]` | `[]` | Extra tags written after the HMR client in dev only, inserted verbatim. |
@@ -236,14 +236,6 @@ Pass one options object, or an array of them to update several templates from on
 
 Unknown options are reported as warnings, so typos don't go unnoticed.
 
-**Deprecated** (still work, with a warning)
-
-| Option | Use instead |
-| --- | --- |
-| `assetUrl: "<platform>"` | `platform: "<platform>"` |
-| `cdn: true` | `platform: "bigcommerce"` |
-| `outDir` | `base` (`outDir` keeps 1.x's paths without a leading slash) |
-
 **Default `base`:** your Vite `base` if you set it to an absolute path or URL. Otherwise the plugin uses `/<build.outDir relative to the root>/`, e.g. `/dist/`. If `build.outDir` is outside the Vite root, the URL can't be inferred; set `base` (you'll get a warning).
 
 ### Platform defaults
@@ -254,7 +246,7 @@ The `bigcommerce` and `shopify` platforms fill in Vite options they need. They o
 | --- | --- | --- | --- |
 | `bigcommerce`, `shopify` | `base` | `"./"` | Chunks, fonts and images are loaded relative to the file that references them, so they come from the CDN instead of the store's domain. |
 | `shopify` | `build.assetsDir` | `""` | Shopify's `assets` folder is flat. |
-| `shopify` | `server.cors` | `localhost`, `127.0.0.1` and the store's own domains | Theme previews on `myshopify.com`, custom and market domains can load scripts from the dev server. See [below](#shopify-previews-on-custom-and-market-domains). |
+| `shopify` | `server.cors` | `localhost`, `127.0.0.1` and the store's own domains | Theme previews on `myshopify.com`, custom and market domains can load scripts from the dev server. See [Shopify previews](./docs/shopify.md#previews-on-custom-and-market-domains). |
 
 ## Tips
 
@@ -268,7 +260,7 @@ When the backend is served over HTTPS (IIS Express, BigCommerce), run Vite over 
 
 ### Testing on other devices (tunnel)
 
-To try dev mode on a phone or share it with a colleague, expose the dev server through a tunnel, e.g. a free [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/):
+To try dev mode on a phone or share it with a colleague, expose the dev server through a tunnel, e.g. a free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/):
 
 ```sh
 cloudflared tunnel --url http://localhost:5173   # prints https://<random>.trycloudflare.com
@@ -302,21 +294,7 @@ Vite's dev server only allows cross-origin requests from `localhost`/`127.0.0.1`
 server: { cors: { origin: "https://shop.local" } }
 ```
 
-Setting `server.cors` yourself replaces the `shopify` platform's CORS handling described below.
-
-### Shopify previews on custom and market domains
-
-Theme previews and the theme editor run on the store's own domains: `*.myshopify.com`, but also custom and market domains such as `develop.brand.com` or `brand.dk`. With `platform: "shopify"`, the dev server works out which of them may load its assets, without a list to maintain:
-
-- `localhost` and `127.0.0.1` (Shopify CLI's preview) are always allowed.
-- For any other HTTPS domain, the dev server requests its `/meta.json` once. Every Shopify storefront serves this, even when it's password-protected. If it's a Shopify store, the domain is allowed for the rest of the session; otherwise it's blocked. Both are logged.
-- If Shopify CLI's `SHOPIFY_FLAG_STORE` environment variable is set, only that store's domains are allowed, not other Shopify stores. Setting it once covers both tools, since Shopify CLI reads it too:
-
-```sh
-SHOPIFY_FLAG_STORE=my-shop.myshopify.com npm run dev
-```
-
-The first request from a new domain waits for the check, typically a few hundred milliseconds. Builds and live stores aren't affected.
+With `platform: "shopify"`, [the store's own domains are allowed automatically](./docs/shopify.md#previews-on-custom-and-market-domains). Setting `server.cors` yourself replaces that.
 
 ### Module preload polyfill
 
@@ -352,32 +330,10 @@ After `vite` (dev) stops, the template still points at the dev server until the 
 
 If the template is a dedicated generated file, gitignore it and let your build or deploy pipeline create it. If it lives in a committed layout (markers), commit the build output, not the dev output.
 
-## Coming from vite-plugin-shopify
+## Migrating
 
-Replace `shopify({ … })` with:
-
-```ts
-vitePluginSrcUpdate({
-  templateFilePath: "snippets/vite-tag.liquid",
-  input: ["frontend/entrypoints/theme.ts"], // what the layout renders
-  platform: "shopify",
-  devTags: [/* theme hot reload, see the Shopify recipe */],
-});
-```
-
-- Set `build.outDir` (e.g. `"assets"`). If some entries are built but not rendered through the snippet, list all entries in `build.rollupOptions.input` (`build.rolldownOptions.input` in Vite 8).
-- `vite-plugin-shopify` decides per `render 'vite-tag', entry: '…'` call which entry to load. This plugin writes a fixed list of tags per file, so use one template per combination of entries. Existing `render 'vite-tag' with 'theme.ts'` calls keep working, because the parameter is ignored.
-- The plugin won't overwrite the `snippets/vite-tag.liquid` that `vite-plugin-shopify` generated. Delete it once, or set `force: true` until everyone has run the new setup.
-- Its `~/` and `@/` import aliases aren't added; define them in `resolve.alias` if your code uses them.
-
-## Migrating from 1.x
-
-See the [2.0.0 changelog](./CHANGELOG.md#200) for breaking changes and migration steps. In short:
-
-- Built URLs now start with `/`.
-- `input` now filters build output per template.
-- Hand-written files are no longer overwritten without markers or `force`.
-- `outDir` is now `base`, and `cdn: true` is now `platform: "bigcommerce"`.
+- [From 2.x or 1.x](./docs/migrating.md)
+- [From vite-plugin-shopify](./docs/shopify.md#coming-from-vite-plugin-shopify)
 
 ## Roadmap
 
