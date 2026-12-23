@@ -5,6 +5,8 @@ work; the release workflow turns that section into the new version and uses it a
 
 ## Unreleased
 
+## 2.2.1
+
 ### Fixed
 
 - Entries with `-legacy` in their name (e.g. `checkout-legacy.js`) were written as `nomodule` scripts, so modern browsers never ran them. That now only happens when `@vitejs/plugin-legacy` is used.
