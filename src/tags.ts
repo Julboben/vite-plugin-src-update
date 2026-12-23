@@ -33,7 +33,9 @@ export function encodeFileName(fileName: string): string {
 export function renderTag({ tag, attrs, children = "" }: HtmlTag): string {
   const attributes = Object.entries(attrs)
     .filter(([, value]) => value !== undefined && value !== false)
-    .map(([name, value]) => (value === true ? ` ${name}` : ` ${name}="${value}"`))
+    .map(([name, value]) =>
+      value === true ? ` ${name}` : ` ${name}="${value}"`
+    )
     .join("");
   return tag === "link"
     ? `<link${attributes}>`
@@ -45,10 +47,11 @@ export const moduleScript = (src: string, attrs: Attributes): HtmlTag => ({
   attrs: { type: "module", src, ...attrs },
 });
 
-export const inlineScript = (
-  children: string,
-  attrs: Attributes
-): HtmlTag => ({ tag: "script", attrs, children });
+export const inlineScript = (children: string, attrs: Attributes): HtmlTag => ({
+  tag: "script",
+  attrs,
+  children,
+});
 
 export const stylesheet = (href: string, attrs: Attributes): HtmlTag => ({
   tag: "link",

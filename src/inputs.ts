@@ -3,7 +3,8 @@ import path from "node:path";
 import { version, type BuildOptions } from "vite";
 
 /** Script and style files that can be entries; type declarations are skipped. */
-const ENTRY_FILE = /\.(?:[cm]?[jt]sx?|css|less|sass|scss|styl|stylus|pcss|postcss)$/;
+const ENTRY_FILE =
+  /\.(?:[cm]?[jt]sx?|css|less|sass|scss|styl|stylus|pcss|postcss)$/;
 const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 
 /** Vite 8 renamed `build.rollupOptions` to `build.rolldownOptions`. */

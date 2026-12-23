@@ -78,7 +78,9 @@ export type WriteResult = "written" | "unchanged";
 // template (e.g. separate markers for head and body).
 const queues = new Map<string, Promise<unknown>>();
 
-export function writeTemplate(options: WriteTemplateOptions): Promise<WriteResult> {
+export function writeTemplate(
+  options: WriteTemplateOptions
+): Promise<WriteResult> {
   const previous = queues.get(options.filePath) ?? Promise.resolve();
   const next = previous.catch(() => {}).then(() => write(options));
   queues.set(options.filePath, next);
@@ -93,9 +95,10 @@ async function write({
   force,
 }: WriteTemplateOptions): Promise<WriteResult> {
   const current = await readIfExists(filePath);
-  const content = current === null
-    ? renderFile(header, tags, "\n")
-    : updateContent(current, { filePath, header, tags, marker, force });
+  const content =
+    current === null
+      ? renderFile(header, tags, "\n")
+      : updateContent(current, { filePath, header, tags, marker, force });
 
   // Skip no-op writes so backend file-watchers (Stencil CLI, dotnet watch,
   // Shopify CLI, etc.) don't trigger needless reloads.

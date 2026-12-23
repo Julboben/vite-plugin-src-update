@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, test } from "node:test";
-import { configProbe, fixture, read, runBuild, runDev, tagsOf } from "./helpers.mjs";
+import {
+  configProbe,
+  fixture,
+  read,
+  runBuild,
+  runDev,
+  tagsOf,
+} from "./helpers.mjs";
 
 const ENTRYPOINTS = {
   "src/entrypoints/app.ts": `import { shared } from "../shared.js";\nconsole.log(shared());\n`,
@@ -18,7 +25,11 @@ describe("input directories", () => {
   test("a directory includes every script and style file and becomes the build input", async () => {
     const root = await fixture(ENTRYPOINTS);
     const file = path.join(root, "t.html");
-    await runBuild(root, { templateFilePath: file, input: ["src/entrypoints"] }, NO_BUILD_INPUT);
+    await runBuild(
+      root,
+      { templateFilePath: file, input: ["src/entrypoints"] },
+      NO_BUILD_INPUT
+    );
 
     assert.deepEqual(
       tagsOf(await read(file)).map((tag) => tag.replace(/-[\w-]{8}\./, ".")),
@@ -33,8 +44,15 @@ describe("input directories", () => {
   test("accepts a single input as a string", async () => {
     const root = await fixture();
     const file = path.join(root, "t.html");
-    await runBuild(root, { templateFilePath: file, input: "src/second.js" }, NO_BUILD_INPUT);
-    assert.match(tagsOf(await read(file)).join(), /^<script type="module" src="\/dist\/assets\/second-[\w-]+\.js"><\/script>$/);
+    await runBuild(
+      root,
+      { templateFilePath: file, input: "src/second.js" },
+      NO_BUILD_INPUT
+    );
+    assert.match(
+      tagsOf(await read(file)).join(),
+      /^<script type="module" src="\/dist\/assets\/second-[\w-]+\.js"><\/script>$/
+    );
   });
 
   test("combines the inputs of all templates into the build input", async () => {
@@ -49,17 +67,28 @@ describe("input directories", () => {
       ],
       NO_BUILD_INPUT
     );
-    assert.match(tagsOf(await read(scripts)).join(), /^<script type="module" src="\/dist\/assets\/app-/);
-    assert.match(tagsOf(await read(styles)).join(), /^<link rel="stylesheet" href="\/dist\/assets\/theme-/);
+    assert.match(
+      tagsOf(await read(scripts)).join(),
+      /^<script type="module" src="\/dist\/assets\/app-/
+    );
+    assert.match(
+      tagsOf(await read(styles)).join(),
+      /^<link rel="stylesheet" href="\/dist\/assets\/theme-/
+    );
   });
 
   test("leaves a configured build input alone and filters by the directory", async () => {
     const root = await fixture(ENTRYPOINTS);
     const file = path.join(root, "t.html");
-    const messages = await runBuild(root, { templateFilePath: file, input: ["src/entrypoints"] });
+    const messages = await runBuild(root, {
+      templateFilePath: file,
+      input: ["src/entrypoints"],
+    });
     // The fixture's own build input doesn't include the entrypoints directory.
     assert.equal(tagsOf(await read(file)).length, 0);
-    assert.ok(messages.some((m) => m.includes(`"src/entrypoints/app.ts" was not found`)));
+    assert.ok(
+      messages.some((m) => m.includes(`"src/entrypoints/app.ts" was not found`))
+    );
   });
 
   test("dev writes a tag per file in the directory", async () => {
@@ -96,7 +125,9 @@ describe("platform defaults", () => {
     assert.equal(config.base, "./");
     assert.equal(config.build.assetsDir, "");
     const allowed = (origin) =>
-      new Promise((resolve) => config.server.cors.origin(origin, (_err, ok) => resolve(ok)));
+      new Promise((resolve) =>
+        config.server.cors.origin(origin, (_err, ok) => resolve(ok))
+      );
     assert.ok(await allowed("https://my-store.myshopify.com"));
     assert.ok(await allowed("http://127.0.0.1:9292"));
     // .invalid never resolves, so the /meta.json lookup fails and the site is blocked.
@@ -134,11 +165,16 @@ describe("devTags", () => {
     const { content, port } = await runDev(root, file, {
       templateFilePath: file,
       input: ["src/main.js"],
-      devTags: (origin) => [`<script src="${origin}/extra.js"></script>`, `<meta name="dev">`],
+      devTags: (origin) => [
+        `<script src="${origin}/extra.js"></script>`,
+        `<meta name="dev">`,
+      ],
     });
     const origin = `http://127.0.0.1:${port}`;
     assert.deepEqual(
-      content.split("\n").filter((line) => line.startsWith("<") && !line.startsWith("<!--")),
+      content
+        .split("\n")
+        .filter((line) => line.startsWith("<") && !line.startsWith("<!--")),
       [
         `<script type="module" src="${origin}/@vite/client"></script>`,
         `<script src="${origin}/extra.js"></script>`,
@@ -151,7 +187,10 @@ describe("devTags", () => {
   test("are not written in builds", async () => {
     const root = await fixture();
     const file = path.join(root, "t.html");
-    await runBuild(root, { templateFilePath: file, devTags: ["<meta name=dev>"] });
+    await runBuild(root, {
+      templateFilePath: file,
+      devTags: ["<meta name=dev>"],
+    });
     assert.ok(!(await read(file)).includes("meta"));
   });
 });

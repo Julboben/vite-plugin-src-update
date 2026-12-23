@@ -28,7 +28,10 @@ describe("template file", () => {
     const lines = (await read(file)).split("\n");
     assert.equal(lines[2], "    <!-- vite-plugin-src-update:start -->");
     assert.match(lines[3], /^    <link rel="modulepreload"/);
-    assert.match(lines[4], /^    <script type="module" src="\/dist\/assets\/second-/);
+    assert.match(
+      lines[4],
+      /^    <script type="module" src="\/dist\/assets\/second-/
+    );
     assert.deepEqual(lines.slice(5), [
       "    <!-- vite-plugin-src-update:end -->",
       "  </head>",
@@ -50,14 +53,23 @@ describe("template file", () => {
     ]);
 
     const content = await read(file);
-    assert.match(content, /styles:start %\}\n<link rel="stylesheet"[^\n]+\n\{% # styles:end/);
-    assert.match(content, /scripts:start %\}\n<link rel="modulepreload"[^\n]+\n<script[^\n]+\n\{% # scripts:end/);
+    assert.match(
+      content,
+      /styles:start %\}\n<link rel="stylesheet"[^\n]+\n\{% # styles:end/
+    );
+    assert.match(
+      content,
+      /scripts:start %\}\n<link rel="modulepreload"[^\n]+\n<script[^\n]+\n\{% # scripts:end/
+    );
   });
 
   test("keeps Windows line endings", async () => {
     const root = await fixture();
     const file = path.join(root, "_Layout.cshtml");
-    await fs.writeFile(file, "<head>\r\n@* vite-plugin-src-update:start *@\r\n@* vite-plugin-src-update:end *@\r\n</head>\r\n");
+    await fs.writeFile(
+      file,
+      "<head>\r\n@* vite-plugin-src-update:start *@\r\n@* vite-plugin-src-update:end *@\r\n</head>\r\n"
+    );
     await runBuild(root, { templateFilePath: file, input });
     const content = await read(file);
     assert.equal(content.split("\r\n").length, 7);
@@ -68,7 +80,10 @@ describe("template file", () => {
     const root = await fixture();
     const file = path.join(root, "theme.liquid");
     await fs.writeFile(file, "<html>{{ content_for_layout }}</html>\n");
-    await assert.rejects(runBuild(root, { templateFilePath: file, input }), /Refusing to overwrite/);
+    await assert.rejects(
+      runBuild(root, { templateFilePath: file, input }),
+      /Refusing to overwrite/
+    );
     assert.equal(await read(file), "<html>{{ content_for_layout }}</html>\n");
   });
 
@@ -95,7 +110,10 @@ describe("template file", () => {
     const root = await fixture();
     const file = path.join(root, "t.html");
     await fs.writeFile(file, "<!-- vite-plugin-src-update:start -->\n");
-    await assert.rejects(runBuild(root, { templateFilePath: file, input }), /no "vite-plugin-src-update:end" marker/);
+    await assert.rejects(
+      runBuild(root, { templateFilePath: file, input }),
+      /no "vite-plugin-src-update:end" marker/
+    );
   });
 
   describe("header comment", () => {
@@ -122,8 +140,14 @@ describe("template file", () => {
 
     test("custom templates extend the defaults", async () => {
       const commentTemplates = { ".tpl": (c) => `{* ${c} *}` };
-      assert.match(await header("t.tpl", { commentTemplates }), /^\{\* IMPORTANT/);
-      assert.match(await header("t.html", { commentTemplates }), /^<!-- IMPORTANT/);
+      assert.match(
+        await header("t.tpl", { commentTemplates }),
+        /^\{\* IMPORTANT/
+      );
+      assert.match(
+        await header("t.html", { commentTemplates }),
+        /^<!-- IMPORTANT/
+      );
     });
   });
 });

@@ -2,17 +2,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { normalizePath } from "vite";
 import type { Logger, Plugin, ResolvedConfig, ViteDevServer } from "vite";
-import {
-  collectBuildTags,
-  type BuildInput,
-  type BundleFile,
-} from "./build.js";
+import { collectBuildTags, type BuildInput, type BundleFile } from "./build.js";
 import { defaultsPlugin, unknownOptions, validateOptions } from "./config.js";
 import { NAME, PREFIX } from "./constants.js";
 import { onDevOrigin } from "./dev.js";
 import { configuredInput, expandInputs, toInputList } from "./inputs.js";
 import type { VitePluginSrcUpdateOptions } from "./options.js";
-import { encodeFileName, moduleScript, PLATFORM_URLS, renderTag } from "./tags.js";
+import {
+  encodeFileName,
+  moduleScript,
+  PLATFORM_URLS,
+  renderTag,
+} from "./tags.js";
 import { getTemplateFormat, writeTemplate } from "./template.js";
 
 export type {
@@ -71,7 +72,9 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
 
   function getInputs(): { absolute: string; relative: string }[] {
     const own = toInputList(input);
-    const inputs = own.length ? own : toInputList(configuredInput(config.build));
+    const inputs = own.length
+      ? own
+      : toInputList(configuredInput(config.build));
 
     return expandInputs(inputs, config.root).map((absolute) => ({
       absolute,
@@ -187,13 +190,11 @@ function createPlugin(options: VitePluginSrcUpdateOptions): Plugin {
     async closeBundle() {
       if (config.command !== "build" || !files.size) return;
 
-      const inputs = getInputs().map(
-        ({ absolute, relative }): BuildInput => ({
-          // Chunk ids are real paths (e.g. /private/var/… on macOS).
-          id: normalizePath(realpath(absolute)),
-          relative,
-        })
-      );
+      const inputs = getInputs().map(({ absolute, relative }): BuildInput => ({
+        // Chunk ids are real paths (e.g. /private/var/… on macOS).
+        id: normalizePath(realpath(absolute)),
+        relative,
+      }));
 
       const { tags, unmatched } = collectBuildTags({
         files,

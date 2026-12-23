@@ -92,15 +92,17 @@ export function collectBuildTags({
       );
       const css = matches.length
         ? []
-        : all.filter(
+        : (all.filter(
             (f) => isCss(f) && f.originalFileNames?.includes(input.relative)
-          ) as BundleAsset[];
+          ) as BundleAsset[]);
       if (!matches.length && !css.length) unmatched.push(input.relative);
-      for (const chunk of matches) (isLegacy(chunk) ? legacy : modern).push(chunk);
+      for (const chunk of matches)
+        (isLegacy(chunk) ? legacy : modern).push(chunk);
       cssEntries.push(...css);
     }
   } else {
-    for (const chunk of entries) (isLegacy(chunk) ? legacy : modern).push(chunk);
+    for (const chunk of entries)
+      (isLegacy(chunk) ? legacy : modern).push(chunk);
     cssEntries.push(...(all.filter(isCss) as BundleAsset[]));
   }
 

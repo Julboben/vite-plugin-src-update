@@ -3,7 +3,12 @@ import type { Logger, Plugin, UserConfig } from "vite";
 import { NAME, PREFIX } from "./constants.js";
 import { shopifyCors } from "./cors.js";
 import { onDevOrigin, ORIGIN_PLACEHOLDER } from "./dev.js";
-import { BUILD_OPTIONS_KEY, configuredInput, expandInputs, toInputList } from "./inputs.js";
+import {
+  BUILD_OPTIONS_KEY,
+  configuredInput,
+  expandInputs,
+  toInputList,
+} from "./inputs.js";
 import type { Platform, VitePluginSrcUpdateOptions } from "./options.js";
 import { PLATFORM_URLS } from "./tags.js";
 
@@ -93,7 +98,9 @@ export function defaultsPlugin(list: VitePluginSrcUpdateOptions[]): Plugin {
       if (configuredInput(build) === undefined) {
         const root = path.resolve(userConfig.root ?? "");
         const input = [
-          ...new Set(list.flatMap((o) => expandInputs(toInputList(o.input), root))),
+          ...new Set(
+            list.flatMap((o) => expandInputs(toInputList(o.input), root))
+          ),
         ];
         if (input.length) {
           Object.assign(defaults.build!, { [BUILD_OPTIONS_KEY]: { input } });
