@@ -17,10 +17,6 @@ See [Migrating from 2.x to 3.0](https://github.com/Julboben/vite-plugin-src-upda
 
 - `input` accepts a single string, e.g. `input: "src/main.js"`. Before, this crashed.
 
-### Fixed
-
-- Entries with `-legacy` in their name (e.g. `checkout-legacy.js`) were written as `nomodule` scripts, so modern browsers never ran them. That now only happens when `@vitejs/plugin-legacy` is used.
-
 ### Changed
 
 - With Vite 8, the plugin is no longer called for every module, only for those that contain dev asset URLs.
@@ -29,6 +25,12 @@ See [Migrating from 2.x to 3.0](https://github.com/Julboben/vite-plugin-src-upda
 
 - Shopify previews, switching from `vite-plugin-shopify`, and migration steps moved from the README to [`docs/`](https://github.com/Julboben/vite-plugin-src-update/tree/main/docs).
 - `integrity` doesn't cover the `nomodule` scripts for legacy browsers.
+
+## 2.2.1
+
+### Fixed
+
+- Entries with `-legacy` in their name (e.g. `checkout-legacy.js`) were written as `nomodule` scripts, so modern browsers never ran them. That now only happens when `@vitejs/plugin-legacy` is used.
 
 ## 2.2.0
 
