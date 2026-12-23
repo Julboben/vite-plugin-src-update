@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { Logger, Plugin, UserConfig } from "vite";
+import { NAME, PREFIX } from "./constants.js";
 import { shopifyCors } from "./cors.js";
 import { onDevOrigin, ORIGIN_PLACEHOLDER } from "./dev.js";
 import { BUILD_OPTIONS_KEY, configuredInput, expandInputs, toInputList } from "./inputs.js";
@@ -9,9 +10,6 @@ import type {
   VitePluginSrcUpdateOptions,
 } from "./options.js";
 import { PLATFORM_URLS } from "./tags.js";
-
-export const NAME = "vite-plugin-src-update";
-export const PREFIX = `[${NAME}]`;
 
 /** Platforms whose assets are served from a CDN rather than the site itself. */
 const CDN_PLATFORMS = new Set<Platform>(["bigcommerce", "shopify"]);

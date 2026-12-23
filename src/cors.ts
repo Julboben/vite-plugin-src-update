@@ -1,4 +1,5 @@
 import type { CorsOptions, Logger } from "vite";
+import { PREFIX } from "./constants.js";
 
 /** Vite's default `server.cors` origins (localhost and 127.0.0.1 on any port). */
 const LOCALHOST_ORIGIN =
@@ -48,12 +49,12 @@ export function shopifyCors({
     const log = logger();
     if (allowed) {
       log?.info(
-        `[vite-plugin-src-update] Allowing dev assets for ${origin} (${meta?.name ?? domain}).`,
+        `${PREFIX} Allowing dev assets for ${origin} (${meta?.name ?? domain}).`,
         { timestamp: true }
       );
     } else {
       log?.warn(
-        `[vite-plugin-src-update] Blocked dev assets for ${origin}: ` +
+        `${PREFIX} Blocked dev assets for ${origin}: ` +
           (domain
             ? `it belongs to ${domain}, not ${expected}.`
             : `it isn't a Shopify storefront.`) +

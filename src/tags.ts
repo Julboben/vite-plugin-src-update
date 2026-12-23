@@ -40,22 +40,22 @@ export function renderTag({ tag, attrs, children = "" }: HtmlTag): string {
     : `<script${attributes}>${children}</script>`;
 }
 
-export const moduleScript = (src: string, attrs: Attributes = {}): HtmlTag => ({
+export const moduleScript = (src: string, attrs: Attributes): HtmlTag => ({
   tag: "script",
   attrs: { type: "module", src, ...attrs },
 });
 
 export const inlineScript = (
   children: string,
-  attrs: Attributes = {}
+  attrs: Attributes
 ): HtmlTag => ({ tag: "script", attrs, children });
 
-export const stylesheet = (href: string, attrs: Attributes = {}): HtmlTag => ({
+export const stylesheet = (href: string, attrs: Attributes): HtmlTag => ({
   tag: "link",
   attrs: { rel: "stylesheet", href, ...attrs },
 });
 
-export const modulePreload = (href: string, attrs: Attributes = {}): HtmlTag => ({
+export const modulePreload = (href: string, attrs: Attributes): HtmlTag => ({
   tag: "link",
   attrs: { rel: "modulepreload", href, ...attrs },
 });

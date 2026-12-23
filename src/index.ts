@@ -10,10 +10,9 @@ import {
 import {
   checkOptions,
   defaultsPlugin,
-  NAME,
-  PREFIX,
   resolvePlatform,
 } from "./config.js";
+import { NAME, PREFIX } from "./constants.js";
 import { onDevOrigin } from "./dev.js";
 import { configuredInput, expandInputs, toInputList } from "./inputs.js";
 import type { VitePluginSrcUpdateOptions } from "./options.js";
